@@ -164,7 +164,7 @@ def flame_parts(mats, meshes):
 
 # ---------------------------------------------------------------- 組み立て
 def build(scale, label_k, slow=1):
-    """scale: 縮尺, label_k: 表示板の拡大率, slow: 時間を何倍に引き伸ばすか（4 = 1/4倍速のスロー再生）"""
+    """scale: 縮尺, label_k: 表示板の拡大率, slow: 時間を何倍に引き伸ばすか（2 = 1/2倍速のスロー再生）"""
     mats, meshes, nodes = [], [], {}
 
     def mat(name, tex, mode='OPAQUE', lit=False, back=False):
@@ -312,7 +312,7 @@ def main():
     report()
     person_texture().save(os.path.join(OUT, 'person_preview.png'))
     for name, scale, lk in (('stairs', 1.0, 1.0), ('stairs_mini', 0.05, 3.0)):
-        for slow, suffix in ((1, ''), (4, '_slow')):
+        for slow, suffix in ((1, ''), (2, '_slow')):
             sc = build(scale, lk, slow)
             write_glb(os.path.join(OUT, f'{name}{suffix}.glb'), sc)
             write_usdz(os.path.join(OUT, f'{name}{suffix}.usdz'), sc)

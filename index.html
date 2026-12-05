@@ -63,14 +63,14 @@
   </div>
   <div class="tabs speed" role="group" aria-label="再生の速さ">
     <button data-s="" aria-pressed="true">ふつうの速さ<small>実際の時間</small></button>
-    <button data-s="slow" aria-pressed="false">スロー 1/4<small>追い越す様子をゆっくり</small></button>
+    <button data-s="slow" aria-pressed="false">スロー 1/2<small>追い越す様子をゆっくり</small></button>
   </div>
 
   <p class="lead">階段では、煙は<b>毎秒3〜5m</b>で上へ広がります。人が階段を上る速さ（高さ方向に<b>毎秒0.5m</b>ほど）よりずっと速く、煙から上へ逃げ切ることはできません。煙が階段に入る前に避難し、扉は閉めて煙の広がりを防ぎましょう。</p>
 
   <div class="stage">
     <model-viewer id="mv"
-      src="out/stairs.glb?v=3" ios-src="out/stairs.usdz?v=3" alt="階段室を上る煙と人"
+      src="out/stairs.glb?v=4" ios-src="out/stairs.usdz?v=4" alt="階段室を上る煙と人"
       ar ar-modes="quick-look scene-viewer webxr" ar-placement="floor" ar-scale="fixed"
       autoplay camera-controls disable-pan disable-zoom
       camera-orbit="20deg 75deg auto" field-of-view="30deg"
@@ -86,7 +86,7 @@
   </div>
 
   <ul class="howto">
-    <li><b>見かた</b>：1階で火災が起き、煙は1階から、人は3階から同時にスタートします（約14秒でくり返し。スローは約56秒）。濃い煙の先端が人を追い越していきます。各階の表示板に到着までの秒数</li>
+    <li><b>見かた</b>：1階で火災が起き、煙は1階から、人は3階から同時にスタートします（約14秒でくり返し。スローは約28秒）。濃い煙の先端が人を追い越していきます。各階の表示板に到着までの秒数</li>
     <li><b>設置</b>：床（模型は机）に向けてゆっくり動かすと置かれます。原寸は高さ9mなので、少し離れて見上げてください</li>
     <li><b>移動・回転</b>：1本指でドラッグ／2本指でひねる</li>
     <li><b>大きさ</b>：拡大・縮小はできません（模型も1/20で固定。時間は実物と同じ）</li>
@@ -95,7 +95,7 @@
 
 <script type="module">
   const mv = document.getElementById('mv');
-  const V = 3;   // モデルを更新したら上げる（スマホのキャッシュ対策）
+  const V = 4;   // モデルを更新したら上げる（スマホのキャッシュ対策）
   const modes = {
     stairs: { alt: '階段室を上る煙と人（原寸）', orbit: '20deg 75deg auto' },
     stairs_mini: { alt: '階段室を上る煙と人（1/20模型）', orbit: '20deg 75deg auto' },
@@ -104,7 +104,7 @@
   const speedTabs = document.querySelectorAll('.tabs.speed button');
   let cur = { m: 'stairs', s: '' };
 
-  // AR はモデルの中のアニメをそのまま再生するので、スローは時間を4倍に引き伸ばした別のモデル（*_slow）
+  // AR はモデルの中のアニメをそのまま再生するので、スローは時間を2倍に引き伸ばした別のモデル（*_slow）
   function show(m, s) {
     cur = { m, s };
     const d = modes[m];
