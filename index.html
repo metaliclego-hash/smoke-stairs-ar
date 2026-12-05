@@ -24,6 +24,8 @@
     .tabs button small { display: block; font-size: .72rem; font-weight: 500; opacity: .85; }
     .tabs button[aria-pressed="true"] { color: #fff; background: linear-gradient(135deg, #e2431c, #f08a1c); border-color: transparent; }
     .tabs button[data-m="stairs_mini"][aria-pressed="true"] { background: linear-gradient(135deg, #4b5560, #7a8794); }
+    .tabs.speed button { min-height: 44px; padding: .45rem .5rem; }
+    .tabs.speed button[aria-pressed="true"] { background: linear-gradient(135deg, #2f6fd6, #4fa3e8); }
 
     .lead { width: 100%; max-width: 520px; font-size: .85rem; line-height: 1.6; color: #f3d6c4; margin-bottom: .4rem; }
     .lead b { color: #fff; }
@@ -55,16 +57,20 @@
   </style>
 </head>
 <body>
-  <div class="tabs" role="group" aria-label="表示する内容">
+  <div class="tabs size" role="group" aria-label="大きさ">
     <button data-m="stairs" aria-pressed="true">原寸<small>高さ9m・屋外や広い場所で</small></button>
     <button data-m="stairs_mini" aria-pressed="false">模型 1/20<small>高さ45cm・机の上で</small></button>
+  </div>
+  <div class="tabs speed" role="group" aria-label="再生の速さ">
+    <button data-s="" aria-pressed="true">ふつうの速さ<small>実際の時間</small></button>
+    <button data-s="slow" aria-pressed="false">スロー 1/4<small>追い越す様子をゆっくり</small></button>
   </div>
 
   <p class="lead">階段では、煙は<b>毎秒3〜5m</b>で上へ広がります。人が階段を上る速さ（高さ方向に<b>毎秒0.5m</b>ほど）よりずっと速く、煙から上へ逃げ切ることはできません。煙が階段に入る前に避難し、扉は閉めて煙の広がりを防ぎましょう。</p>
 
   <div class="stage">
     <model-viewer id="mv"
-      src="out/stairs.glb?v=2" ios-src="out/stairs.usdz?v=2" alt="階段室を上る煙と人"
+      src="out/stairs.glb?v=3" ios-src="out/stairs.usdz?v=3" alt="階段室を上る煙と人"
       ar ar-modes="quick-look scene-viewer webxr" ar-placement="floor" ar-scale="fixed"
       autoplay camera-controls disable-pan disable-zoom
       camera-orbit="20deg 75deg auto" field-of-view="30deg"
@@ -80,7 +86,7 @@
   </div>
 
   <ul class="howto">
-    <li><b>見かた</b>：1階で火災が起き、煙は1階から、人は3階から同時にスタートします（約14秒でくり返し）。濃い煙の先端が人を追い越していきます。各階の表示板に到着までの秒数</li>
+    <li><b>見かた</b>：1階で火災が起き、煙は1階から、人は3階から同時にスタートします（約14秒でくり返し。スローは約56秒）。濃い煙の先端が人を追い越していきます。各階の表示板に到着までの秒数</li>
     <li><b>設置</b>：床（模型は机）に向けてゆっくり動かすと置かれます。原寸は高さ9mなので、少し離れて見上げてください</li>
     <li><b>移動・回転</b>：1本指でドラッグ／2本指でひねる</li>
     <li><b>大きさ</b>：拡大・縮小はできません（模型も1/20で固定。時間は実物と同じ）</li>
@@ -89,25 +95,33 @@
 
 <script type="module">
   const mv = document.getElementById('mv');
-  const V = 2;   // モデルを更新したら上げる（スマホのキャッシュ対策）
+  const V = 3;   // モデルを更新したら上げる（スマホのキャッシュ対策）
   const modes = {
     stairs: { alt: '階段室を上る煙と人（原寸）', orbit: '20deg 75deg auto' },
     stairs_mini: { alt: '階段室を上る煙と人（1/20模型）', orbit: '20deg 75deg auto' },
   };
-  const tabs = document.querySelectorAll('.tabs button');
+  const sizeTabs = document.querySelectorAll('.tabs.size button');
+  const speedTabs = document.querySelectorAll('.tabs.speed button');
+  let cur = { m: 'stairs', s: '' };
 
-  function show(m) {
+  // AR はモデルの中のアニメをそのまま再生するので、スローは時間を4倍に引き伸ばした別のモデル（*_slow）
+  function show(m, s) {
+    cur = { m, s };
     const d = modes[m];
-    mv.src = `out/${m}.glb?v=${V}`;
-    mv.iosSrc = `out/${m}.usdz?v=${V}`;
-    mv.alt = d.alt;
+    const file = s === 'slow' ? `${m}_slow` : m;
+    mv.src = `out/${file}.glb?v=${V}`;
+    mv.iosSrc = `out/${file}.usdz?v=${V}`;
+    mv.alt = d.alt + (s === 'slow' ? '・スロー再生' : '');
     mv.cameraOrbit = d.orbit;
-    tabs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
-    history.replaceState(null, '', `?m=${m}`);
+    sizeTabs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    speedTabs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === s)));
+    history.replaceState(null, '', `?m=${m}` + (s ? `&s=${s}` : ''));
   }
-  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.m)));
-  const q = new URLSearchParams(location.search).get('m');
-  show(q in modes ? q : 'stairs');
+  sizeTabs.forEach(b => b.addEventListener('click', () => show(b.dataset.m, cur.s)));
+  speedTabs.forEach(b => b.addEventListener('click', () => show(cur.m, b.dataset.s)));
+  const qs = new URLSearchParams(location.search);
+  const q = qs.get('m');
+  show(q in modes ? q : 'stairs', qs.get('s') === 'slow' ? 'slow' : '');
 
   // AR に入れない環境（PC など）では案内を出す
   await customElements.whenDefined('model-viewer');

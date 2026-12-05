@@ -163,7 +163,8 @@ def flame_parts(mats, meshes):
 
 
 # ---------------------------------------------------------------- 組み立て
-def build(scale, label_k):
+def build(scale, label_k, slow=1):
+    """scale: 縮尺, label_k: 表示板の拡大率, slow: 時間を何倍に引き伸ばすか（4 = 1/4倍速のスロー再生）"""
     mats, meshes, nodes = [], [], {}
 
     def mat(name, tex, mode='OPAQUE', lit=False, back=False):
@@ -276,10 +277,14 @@ def build(scale, label_k):
              [X0 - 0.1, h + 1.0, WIDTH], 1.5, 0.375, colors=[(255, 255, 255), yellow], anchor_right=True)
     sign('Floor1', ['1F　火災発生', f'煙がここから上へ（人は{P_LEVEL + 1}Fから同時スタート）'], [X0 - 0.1, 1.0, WIDTH],
          1.5, 0.375, anchor_right=True)
-    sign('Info', ['煙は人より速く上る', f'煙 毎秒{SMOKE_V:g}m　人（階段）毎秒{CLIMB_V:g}m'],
+    info = ['煙は人より速く上る', f'煙 毎秒{SMOKE_V:g}m　人（階段）毎秒{CLIMB_V:g}m']
+    if slow != 1:
+        info = [f'スロー再生（{slow}分の1の速さ）', f'煙 毎秒{SMOKE_V:g}m　人（階段）毎秒{CLIMB_V:g}m']
+    sign('Info', info,
          [X1 + 0.1 + 0.9 * label_k, 1.6, WIDTH], 1.8, 0.45, colors=[(255, 255, 255), sky])
 
-    sc = dict(mats=mats, meshes=meshes, nodes=nodes, skel=skel, loop=LOOP, fps=FPS, scale=scale)
+    # スローは動きが遅いぶんコマ数を半分にしてファイルを軽くする（それでも実時間あたりのなめらかさは上）
+    sc = dict(mats=mats, meshes=meshes, nodes=nodes, skel=skel, loop=LOOP * slow, fps=FPS if slow == 1 else 15, scale=scale)
     add_back_faces(sc, lambda m: m.get('back'))
     # 置いた位置の真ん中に階段室がくるよう、全体を水平にずらす
     shift = np.array([-CX, 0, -CZ])
@@ -287,10 +292,10 @@ def build(scale, label_k):
         if not m.get('node'):
             m['pts'] = m['pts'] + shift
     for k, fn in list(nodes.items()):
-        nodes[k] = (lambda fn: lambda t: (lambda r: (np.asarray(r[0]) + shift, r[1], r[2]))(fn(t)))(fn)
+        nodes[k] = (lambda fn: lambda t: (lambda r: (np.asarray(r[0]) + shift, r[1], r[2]))(fn(t / slow)))(fn)
     skel['jrest'] = [skel['jrest'][0]] + [j + shift for j in skel['jrest'][1:]]
     pose0 = skel['pose']
-    skel['pose'] = lambda t: [pose0(t)[0]] + [(tr + shift, s) for tr, s in pose0(t)[1:]]
+    skel['pose'] = lambda t: [pose0(t / slow)[0]] + [(tr + shift, s) for tr, s in pose0(t / slow)[1:]]
     return sc
 
 
@@ -307,9 +312,10 @@ def main():
     report()
     person_texture().save(os.path.join(OUT, 'person_preview.png'))
     for name, scale, lk in (('stairs', 1.0, 1.0), ('stairs_mini', 0.05, 3.0)):
-        sc = build(scale, lk)
-        write_glb(os.path.join(OUT, f'{name}.glb'), sc)
-        write_usdz(os.path.join(OUT, f'{name}.usdz'), sc)
+        for slow, suffix in ((1, ''), (4, '_slow')):
+            sc = build(scale, lk, slow)
+            write_glb(os.path.join(OUT, f'{name}{suffix}.glb'), sc)
+            write_usdz(os.path.join(OUT, f'{name}{suffix}.usdz'), sc)
 
 
 if __name__ == '__main__':
