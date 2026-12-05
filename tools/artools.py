@@ -79,8 +79,12 @@ def label_texture(lines, W=1024, H=256, fg=(255, 255, 255), bg=(20, 20, 20, 235)
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([4, 4, W - 5, H - 5], radius=H // 8, fill=bg)
-    sizes = sizes or [int(H * 0.42)] + [int(H * 0.22)] * (len(lines) - 1)
+    sizes = list(sizes or [int(H * 0.42)] + [int(H * 0.22)] * (len(lines) - 1))
     colors = colors or [fg] * len(lines)
+    # 枠（左右に余白）に入りきらない行は文字を小さくする
+    for i, t in enumerate(lines):
+        while sizes[i] > 10 and d.textlength(t, font=ImageFont.truetype(FONT, sizes[i])) > W * 0.92:
+            sizes[i] -= 2
     total = sum(sizes) + 10 * (len(lines) - 1)
     yy = (H - total) / 2
     for s, t, c in zip(sizes, lines, colors):

@@ -70,7 +70,7 @@
 
   <div class="stage">
     <model-viewer id="mv"
-      src="out/stairs.glb?v=4" ios-src="out/stairs.usdz?v=4" alt="階段室を上る煙と人"
+      src="out/stairs.glb?v=5" ios-src="out/stairs.usdz?v=5" alt="階段室を上る煙と人"
       ar ar-modes="quick-look scene-viewer webxr" ar-placement="floor" ar-scale="fixed"
       autoplay camera-controls disable-pan disable-zoom
       camera-orbit="20deg 75deg auto" field-of-view="30deg"
@@ -95,7 +95,7 @@
 
 <script type="module">
   const mv = document.getElementById('mv');
-  const V = 4;   // モデルを更新したら上げる（スマホのキャッシュ対策）
+  const V = 5;   // モデルを更新したら上げる（スマホのキャッシュ対策）
   const modes = {
     stairs: { alt: '階段室を上る煙と人（原寸）', orbit: '20deg 75deg auto' },
     stairs_mini: { alt: '階段室を上る煙と人（1/20模型）', orbit: '20deg 75deg auto' },
