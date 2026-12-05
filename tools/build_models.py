@@ -27,6 +27,7 @@ SMOKE_V = 3.0            # 煙の上昇速度 (m/s)
 CLIMB_V = 0.5            # 人が階段を上る速さ（高さ方向, m/s）
 WALK_V = 1.0             # 踊り場を歩く速さ (m/s)
 START = 1.0              # 煙と人がスタートする時刻 (s)
+P_LEVEL = 2              # 人がスタートする階（0=1F, 2=3F）。1F からだとすぐ追い越されて分かりにくい
 HOLD = 3.0               # 人が4Fに着いてから最初に戻るまで (s)
 
 # 平面（x: 階段の上る向き, z: 奥行き）
@@ -45,8 +46,8 @@ G = RUN / NSTEP                 # 踏み面
 # ---------------------------------------------------------------- 人の経路
 def person_path():
     """(位置, 所要時間) の折れ線。階段は高さ方向 CLIMB_V、平らな所は WALK_V"""
-    pts = [np.array([-0.6, 0, ZA])]
-    for k in range(LEVELS):
+    pts = [np.array([-0.6, P_LEVEL * FLOOR_H, ZA])]
+    for k in range(P_LEVEL, LEVELS):
         y = k * FLOOR_H
         pts += [np.array(p, float) for p in [
             (0, y, ZA), (RUN, y + FLOOR_H / 2, ZA), (RUN + LAND / 2, y + FLOOR_H / 2, ZA),
@@ -192,8 +193,8 @@ def build(scale, label_k):
     skel = flame_parts(mats, meshes)
 
     # 煙: 0.3m ごとの帯。煙の先端がその帯に届いたら下から伸びて現れ、ループの終わりで消える
-    m_sl = mat('SmokeLayer', smoke_texture(101, alpha=0.09, dark=0.40), 'BLEND', back=True)
-    m_ss = mat('SmokeSide', smoke_texture(102, alpha=0.14, dark=0.40), 'BLEND', back=True)
+    m_sl = mat('SmokeLayer', smoke_texture(101, alpha=0.15, dark=0.38), 'BLEND', back=True)
+    m_ss = mat('SmokeSide', smoke_texture(102, alpha=0.24, dark=0.38), 'BLEND', back=True)
     BAND = 0.3
     nb = int(round(TOP / BAND)) + 4             # 4F の上 1.2m まで
     e = 0.03
@@ -219,6 +220,31 @@ def build(scale, label_k):
         nodes[f'Band{b}'] = band
         nodes[f'BandS{b}'] = band
 
+    # 煙の先端: 濃い煙のかたまりが毎秒 SMOKE_V で上り、人を追い越していく様子を目で追えるようにする
+    FH = 0.9
+    H_END = nb * BAND
+    m_fl = mat('FrontLayer', smoke_texture(103, alpha=0.38, dark=0.33), 'BLEND', back=True)
+    m_fs = mat('FrontSide', smoke_texture(104, alpha=0.55, dark=0.33), 'BLEND', back=True)
+    fl, fs = [], []
+    for k, yy in enumerate((0.2, 0.5, 0.8)):
+        q = quad([X0 + e, yy, WIDTH - e], [1, 0, 0], [0, 0, -1], X1 - X0 - 2 * e, WIDTH - 2 * e)
+        fl.append((q[0], q[1] * 2 + [k * 0.3, k * 0.45], q[2]))
+    for p0, ux, w in [([X0 + e, 0, WIDTH - e], [1, 0, 0], X1 - X0 - 2 * e), ([X1 - e, 0, WIDTH - e], [0, 0, -1], WIDTH - 2 * e),
+                      ([X1 - e, 0, e], [-1, 0, 0], X1 - X0 - 2 * e), ([X0 + e, 0, e], [0, 0, 1], WIDTH - 2 * e)]:
+        q = quad(p0, ux, [0, 1, 0], w, FH)
+        fs.append((q[0], q[1] * [w / 2, FH / 2], q[2]))
+    meshes.append(mesh('Front', merge(fl), m_fl, node='Front'))
+    meshes.append(mesh('FrontSide', merge(fs), m_fs, node='FrontS'))
+
+    def front(t):
+        h = min(SMOKE_V * (t - START), H_END)
+        if h <= 0:
+            return np.zeros(3), 0.0, np.full(3, 1e-3)
+        sy = min(h / FH, 1.0)
+        return np.array([0, h - FH * sy, 0]), 0.0, np.array([1, sy, 1])
+    nodes['Front'] = front
+    nodes['FrontS'] = front
+
     # 人
     m_p = mat('Person', person_texture(), 'MASK')
     PH, PW = 1.65, 0.825
@@ -240,10 +266,16 @@ def build(scale, label_k):
     for k in range(1, LEVELS + 1):
         h = k * FLOOR_H
         ts = h / SMOKE_V
-        tp = person_time_to(h)
-        sign(f'Floor{k + 1}', [f'{k + 1}F（高さ{h:g}m）', f'煙 {ts:.0f}秒　人 {tp:.0f}秒'],
+        if k < P_LEVEL:
+            sub = f'煙 {ts:.0f}秒'
+        elif k == P_LEVEL:
+            sub = f'人はここからスタート　煙 {ts:.0f}秒'
+        else:
+            sub = f'煙 {ts:.0f}秒　人 {person_time_to(h):.0f}秒'
+        sign(f'Floor{k + 1}', [f'{k + 1}F（高さ{h:g}m）', sub],
              [X0 - 0.1, h + 1.0, WIDTH], 1.5, 0.375, colors=[(255, 255, 255), yellow], anchor_right=True)
-    sign('Floor1', ['1F　火災発生', '煙と人が同時にスタート'], [X0 - 0.1, 1.0, WIDTH], 1.5, 0.375, anchor_right=True)
+    sign('Floor1', ['1F　火災発生', f'煙がここから上へ（人は{P_LEVEL + 1}Fから同時スタート）'], [X0 - 0.1, 1.0, WIDTH],
+         1.5, 0.375, anchor_right=True)
     sign('Info', ['煙は人より速く上る', f'煙 毎秒{SMOKE_V:g}m　人（階段）毎秒{CLIMB_V:g}m'],
          [X1 + 0.1 + 0.9 * label_k, 1.6, WIDTH], 1.8, 0.45, colors=[(255, 255, 255), sky])
 
@@ -266,7 +298,8 @@ def report():
     print(f'ループ {LOOP} 秒（スタート {START}s）')
     for k in range(1, LEVELS + 1):
         h = k * FLOOR_H
-        print(f'  {k + 1}F {h:g}m: 煙 {h / SMOKE_V:.1f}s / 人 {person_time_to(h):.1f}s')
+        tp = f'{person_time_to(h):.1f}s' if k > P_LEVEL else ('スタート' if k == P_LEVEL else '-')
+        print(f'  {k + 1}F {h:g}m: 煙 {h / SMOKE_V:.1f}s / 人 {tp}')
 
 
 def main():

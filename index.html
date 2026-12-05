@@ -64,7 +64,7 @@
 
   <div class="stage">
     <model-viewer id="mv"
-      src="out/stairs.glb?v=1" ios-src="out/stairs.usdz?v=1" alt="階段室を上る煙と人"
+      src="out/stairs.glb?v=2" ios-src="out/stairs.usdz?v=2" alt="階段室を上る煙と人"
       ar ar-modes="quick-look scene-viewer webxr" ar-placement="floor" ar-scale="fixed"
       autoplay camera-controls disable-pan disable-zoom
       camera-orbit="20deg 75deg auto" field-of-view="30deg"
@@ -80,7 +80,7 @@
   </div>
 
   <ul class="howto">
-    <li><b>見かた</b>：1階で火災が起き、煙と人が同時にスタートします（約35秒でくり返し）。各階の表示板に到着までの秒数</li>
+    <li><b>見かた</b>：1階で火災が起き、煙は1階から、人は3階から同時にスタートします（約14秒でくり返し）。濃い煙の先端が人を追い越していきます。各階の表示板に到着までの秒数</li>
     <li><b>設置</b>：床（模型は机）に向けてゆっくり動かすと置かれます。原寸は高さ9mなので、少し離れて見上げてください</li>
     <li><b>移動・回転</b>：1本指でドラッグ／2本指でひねる</li>
     <li><b>大きさ</b>：拡大・縮小はできません（模型も1/20で固定。時間は実物と同じ）</li>
@@ -89,7 +89,7 @@
 
 <script type="module">
   const mv = document.getElementById('mv');
-  const V = 1;   // モデルを更新したら上げる（スマホのキャッシュ対策）
+  const V = 2;   // モデルを更新したら上げる（スマホのキャッシュ対策）
   const modes = {
     stairs: { alt: '階段室を上る煙と人（原寸）', orbit: '20deg 75deg auto' },
     stairs_mini: { alt: '階段室を上る煙と人（1/20模型）', orbit: '20deg 75deg auto' },
